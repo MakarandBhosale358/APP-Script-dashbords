@@ -241,8 +241,7 @@ function hydrateData(d, fromLocal) {
   render();
 }
 
-async function fetchBackendData(forceRebuild) {
-  // 1. Native Google Apps Script execution environment
+function fetchBackendData(forceRebuild) {
   if (typeof google !== 'undefined' && google.script && google.script.run) {
     return new Promise((resolve, reject) => {
       google.script.run
@@ -251,41 +250,37 @@ async function fetchBackendData(forceRebuild) {
         .getData(!!forceRebuild);
     });
   }
-  // 2. External Vercel / Static Web execution via Apps Script JSON API
-  const url = GAS_WEBAPP_URL + '?api=1' + (forceRebuild ? '&refresh=1' : '');
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching Apps Script API');
-  const data = await res.json();
-  if (data && data.error) throw new Error(data.error);
-  return data;
-}
 
-async function load(forceRebuild) {
-  if (!forceRebuild) {
-    const cached = await idbGet('latest_payload');
-    if (cached && cached.rows && cached.rows.length) {
-      hydrateData(cached, true);
-    } else {
-      $('stamp').textContent = 'Loading pre-cached data…';
+  return new Promise((resolve, reject) => {
+    const cbName = '__gasDashCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const script = document.createElement('script');
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Timed out loading data from Google Apps Script'));
+    }, 45000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
     }
-  } else {
-    $('stamp').textContent = 'Rebuilding server cache from Google Sheet…';
-  }
 
-  try {
-    const d = await fetchBackendData(!!forceRebuild);
-    idbSet('latest_payload', d);
-    hydrateData(d, false);
-  } catch (e) {
-    if (!D) {
-      $('err').hidden = false;
-      $('err').textContent = (e && e.message ? e.message : String(e)) +
-        ' — Make sure your Apps Script Code.gs is updated with the ?api=1 JSON handler and deployed as "Anyone".';
-      $('stamp').textContent = 'Data not loaded';
-    }
-  }
+    window[cbName] = payload => {
+      cleanup();
+      if (payload && payload.error) reject(new Error(payload.error));
+      else resolve(payload);
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Failed to load script from Apps Script — check deployment access is set to Anyone'));
+    };
+
+    const url = GAS_WEBAPP_URL + '?api=1' + (forceRebuild ? '&refresh=1' : '') + '&callback=' + encodeURIComponent(cbName);
+    script.src = url;
+    document.body.appendChild(script);
+  });
 }
-
 /* ---------- controls ---------- */
 function buildControls() {
   $('filters').innerHTML = FILTERS.filter(f => has[f[0]]).map(f => '<label>' + f[1] + '<select data-k="' + f[0] + '"></select></label>').join('') +
