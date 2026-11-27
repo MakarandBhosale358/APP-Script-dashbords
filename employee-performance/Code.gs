@@ -1,5 +1,5 @@
 /**
- * EMPLOYEE PERFORMANCE DASHBOARD — HIGH-SPEED SERVER CODE (Code.gs v2.1 - Hybrid Apps Script + Vercel JSON API)
+ * EMPLOYEE PERFORMANCE DASHBOARD — HIGH-SPEED SERVER CODE (Code.gs v2.2 - Hybrid Apps Script + Vercel JSON/JSONP API)
  * Pre-aggregates & compresses 200,000+ rows into hidden sheet `_DashCache` + ScriptCache
  * so both the Google Web App and external Vercel frontend load in <1 second.
  */
@@ -35,11 +35,20 @@ function onOpen() {
 
 function doGet(e) {
   try {
-    // Support external Vercel frontend fetching JSON via ?api=1
-    if (e && e.parameter && e.parameter.api === '1') {
-      const force = e.parameter.refresh === '1';
+    const p = (e && e.parameter) || {};
+    if (p.api === '1') {
+      const force = p.refresh === '1';
       const data = getData(force);
-      return ContentService.createTextOutput(JSON.stringify(data))
+      const jsonStr = JSON.stringify(data);
+
+      if (p.callback && /^[a-zA-Z0-9_$.]+$/.test(p.callback)) {
+        return ContentService
+          .createTextOutput(p.callback + '(' + jsonStr + ');')
+          .setMimeType(ContentService.MimeType.JAVASCRIPT);
+      }
+
+      return ContentService
+        .createTextOutput(jsonStr)
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -48,9 +57,15 @@ function doGet(e) {
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   } catch (err) {
+    const errObj = { error: err.message || String(err) };
     if (e && e.parameter && e.parameter.api === '1') {
-      return ContentService.createTextOutput(JSON.stringify({ error: err.message || String(err) }))
-        .setMimeType(ContentService.MimeType.JSON);
+      const cb = e.parameter.callback;
+      const body = (cb && /^[a-zA-Z0-9_$.]+$/.test(cb))
+        ? cb + '(' + JSON.stringify(errObj) + ');'
+        : JSON.stringify(errObj);
+      return ContentService
+        .createTextOutput(body)
+        .setMimeType(cb ? ContentService.MimeType.JAVASCRIPT : ContentService.MimeType.JSON);
     }
     return HtmlService.createHtmlOutput('<h3>Dashboard error</h3><pre>' + err + '</pre>');
   }

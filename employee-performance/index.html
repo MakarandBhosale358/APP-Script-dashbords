@@ -128,7 +128,7 @@ td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid 
 
 <script>
 'use strict';
-const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyVdWBMMOHe-K0xQ1Fdx56nbJm0kNdcGTjphUsY32xS_5S9QxXwLoJeUb8KiyULqQBU/exec';
+const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyl1zmJYSFa38istSSMlITYVIV3pfj6D19L3qsci36lMbykYksJU2RcllYzaqI375lj/exec';
 const $ = id => document.getElementById(id);
 const FILTERS = [['period','Review period'],['dept','Department'],['region','Region'],['desig','Designation'],['mode','Work mode'],['etype','Employment type'],['gender','Gender'],['promo','Promotion eligible'],['attr','Attrition']];
 const DIMS = { dept:'Department', mgr:'Manager', region:'Region', state:'State', city:'City', desig:'Designation', mode:'Work mode', etype:'Employment type', gender:'Gender', period:'Period' };
@@ -153,7 +153,7 @@ const SIZE = 25;
 const NF = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }), NF0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 const ok_ = v => v !== null && v !== undefined && isFinite(v);
 const f1 = v => ok_(v) ? NF.format(v) : '—', f0 = v => ok_(v) ? NF0.format(v) : '—', pc = v => ok_(v) ? v.toFixed(1) + '%' : '—', inr = v => ok_(v) ? '₹' + NF0.format(v) : '—';
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const esc = s => String(s == null ? '' : s).replace(/[&<>\"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
 const tbOf = t => !ok_(t) ? '' : t < 2 ? TB[0] : t < 5 ? TB[1] : t < 10 ? TB[2] : TB[3];
 const nboxOf = (kpi, sat) => {
   if (!ok_(kpi) || !ok_(sat)) return '';
@@ -281,6 +281,33 @@ function fetchBackendData(forceRebuild) {
     document.body.appendChild(script);
   });
 }
+
+async function load(forceRebuild) {
+  if (!forceRebuild) {
+    const cached = await idbGet('latest_payload');
+    if (cached && cached.rows && cached.rows.length) {
+      hydrateData(cached, true);
+    } else {
+      $('stamp').textContent = 'Loading pre-cached data…';
+    }
+  } else {
+    $('stamp').textContent = 'Rebuilding server cache from Google Sheet…';
+  }
+
+  try {
+    const d = await fetchBackendData(!!forceRebuild);
+    idbSet('latest_payload', d);
+    hydrateData(d, false);
+  } catch (e) {
+    if (!D) {
+      $('err').hidden = false;
+      $('err').textContent = (e && e.message ? e.message : String(e)) +
+        ' — Make sure your Apps Script Code.gs is updated with the ?api=1 JSONP handler and deployed as "Anyone".';
+      $('stamp').textContent = 'Data not loaded';
+    }
+  }
+}
+
 /* ---------- controls ---------- */
 function buildControls() {
   $('filters').innerHTML = FILTERS.filter(f => has[f[0]]).map(f => '<label>' + f[1] + '<select data-k="' + f[0] + '"></select></label>').join('') +
