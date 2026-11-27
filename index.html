@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google Apps Script Dashboards</title>
+<style>
+  :root{--bg:#050b18;--s2:#111d33;--line:rgba(120,155,205,.22);--t:#e8f1fc;--m:#8296b2;--cy:#22d3ee;--bl:#3b82f6;--pu:#a78bfa}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font:15px/1.5 Inter,"Segoe UI",Arial,sans-serif;color:var(--t);background:radial-gradient(ellipse at 10% 0,rgba(14,165,233,.14),transparent 45%),radial-gradient(ellipse at 90% 5%,rgba(139,92,246,.14),transparent 40%),var(--bg);padding:40px 20px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{margin:0 0 6px;font-size:28px;background:linear-gradient(90deg,#fff,var(--cy),var(--pu));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--m);font-size:14px;margin-bottom:28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .card{display:block;padding:20px;border:1px solid var(--line);border-top:3px solid var(--cy);border-radius:12px;background:linear-gradient(150deg,rgba(17,29,51,.95),rgba(9,16,31,.95));text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-2px);border-color:var(--cy)}
+  .card h2{margin:0 0 6px;font-size:18px;color:#fff}
+  .card p{margin:0 0 12px;font-size:13px;color:var(--m)}
+  .tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(34,211,238,.12);color:var(--cy)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Google Apps Script Dashboards</h1>
+  <div class="sub">Interactive analytics portals powered by Google Sheets &amp; Apps Script APIs.</div>
+  <div class="grid">
+    <a class="card" href="./employee-performance/">
+      <h2>Employee Performance Dashboard</h2>
+      <p>200,000+ review records with 9-Box Talent Matrix, period comparison, manager scorecard, and data quality audit.</p>
+      <span class="tag">Open Dashboard →</span>
+    </a>
+  </div>
+</div>
+</body>
+</html>

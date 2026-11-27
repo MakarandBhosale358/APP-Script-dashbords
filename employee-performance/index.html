@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Performance Dashboard</title>
+<script src="https://www.gstatic.com/charts/loader.js"></script>
+<style>
+:root{--bg:#050b18;--s2:#111d33;--line:rgba(120,155,205,.22);--t:#e8f1fc;--t2:#b9c9de;--m:#8296b2;--cy:#22d3ee;--bl:#3b82f6;--gr:#34d399;--am:#fbbf24;--rd:#fb7185;--pu:#a78bfa}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,"Segoe UI",Arial,sans-serif;color:var(--t);background:radial-gradient(ellipse at 8% 0,rgba(14,165,233,.14),transparent 40%),radial-gradient(ellipse at 92% 5%,rgba(139,92,246,.14),transparent 35%),var(--bg);background-attachment:fixed}
+.app{max-width:1600px;margin:0 auto;padding:14px 18px 28px}[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border:1px solid rgba(34,211,238,.22);border-radius:12px;background:linear-gradient(120deg,rgba(12,25,48,.96),rgba(22,18,53,.88))}
+h1{margin:0;font-size:22px;background:linear-gradient(90deg,#fff,var(--cy),var(--pu));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:var(--m)}
+.btn{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px;color:var(--t);background:var(--s2);cursor:pointer;text-decoration:none}
+.btn.p{color:#03111c;border:0;background:linear-gradient(110deg,var(--cy),var(--bl))}.btn:hover:not(:disabled){filter:brightness(1.15)}.btn:disabled{opacity:.4;cursor:default}
+.filters{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(8,15,30,.97)}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--m)}
+select,input{font:inherit;font-size:14px;color:var(--t);background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px;width:100%}select option{background:var(--s2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{padding:3px 10px;border:1px solid rgba(34,211,238,.4);border-radius:99px;background:rgba(34,211,238,.1);font-size:12px;cursor:pointer}
+.warn{margin-top:12px;padding:10px 14px;border:1px solid rgba(251,191,36,.45);border-radius:10px;background:rgba(251,191,36,.1);color:#fde68a;font-size:13px}.err{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.1);color:#ffc2cc}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.bar b{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--m)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:9px}.seg button{border:0;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--t2);background:none;cursor:pointer}.seg button.on{color:#03111c;background:linear-gradient(110deg,var(--cy),var(--bl))}
+.kpis,.flags{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin-top:12px}.flags{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--c,#94a3b8);border-radius:12px;background:linear-gradient(150deg,rgba(17,29,51,.95),rgba(9,16,31,.95));text-align:left;color:inherit;font:inherit}
+.kpi small{display:block;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--m)}.kpi b{display:block;font-size:24px;margin-top:4px}.kpi i{font-style:normal;font-size:12px;color:var(--m)}
+button.kpi{cursor:pointer}button.kpi:hover,button.kpi.on{border-color:var(--cy)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.panel{min-width:0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(150deg,rgba(15,25,46,.95),rgba(8,15,30,.95))}
+.panel h3{margin:0 0 2px;font-size:17px}.panel p{margin:0 0 8px;font-size:12px;color:var(--m)}.ch{width:100%;height:340px}.row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.tw{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}table{width:100%;border-collapse:collapse;min-width:1100px}
+th{position:sticky;top:0;padding:10px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;text-align:right;white-space:nowrap;color:#a9c6e6;background:#14223a;cursor:pointer}
+td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(100,140,190,.12);font-size:14px}th.l,td.l{text-align:left}tbody tr{cursor:pointer}tbody tr:hover td{background:rgba(34,211,238,.07)}tr.sel td{background:rgba(34,211,238,.14)}
+.b{padding:2px 9px;border-radius:6px;font-size:11px;font-weight:800}.b.g{color:#6ee7b7;background:rgba(52,211,153,.14)}.b.a{color:#fcd34d;background:rgba(251,191,36,.14)}.b.r{color:#fda4af;background:rgba(251,113,133,.14)}.b.s{color:#cbd5e1;background:rgba(148,163,184,.14)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--m)}.msg{display:flex;align-items:center;justify-content:center;height:100%;color:var(--m)}
+.tabs{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}.tabs button{border:1px solid transparent;border-radius:9px;padding:9px 16px;font:inherit;font-weight:700;color:var(--t2);background:none;cursor:pointer}.tabs button.on{color:var(--t);background:var(--s2);border-color:var(--line)}
+.bd{position:fixed;inset:0;z-index:60;background:rgba(2,6,16,.6)}.dr{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(780px,100%);padding:16px;overflow-y:auto;background:#0a1324;border-left:1px solid var(--line);box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+.dr h2{margin:2px 0 4px}.dr .ch{height:260px;margin-top:12px}.dr table{min-width:0}.dr .tw{max-height:none}
+.sm select{width:auto;min-height:32px;padding:4px 10px;font-size:13px}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px}
+.up{color:var(--gr)}.dn{color:var(--rd)}
+.nbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.nb-cell{padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(17,29,51,.85);cursor:pointer;text-align:left;color:inherit;font:inherit;transition:all .15s}
+.nb-cell:hover,.nb-cell.on{border-color:var(--cy);background:rgba(34,211,238,.12)}
+.nb-cell small{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--m)}
+.nb-cell b{display:block;font-size:20px;margin:3px 0}
+.nb-cell span{font-size:11.5px;color:var(--t2)}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1100px){.filters{grid-template-columns:repeat(2,1fr);position:static}.grid{grid-template-columns:1fr}.flags{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}.nbox{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div><h1>Employee Performance Dashboard</h1><div class="sub" id="stamp">Loading data…</div></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="btn" href="../">← All Dashboards</a>
+      <button class="btn" id="syncBg" title="Fetch latest from Google Sheet">↻ Sync Sheet</button>
+      <button class="btn p" id="refresh" title="Rebuild server cache from 200k+ rows">⚡ Rebuild Cache</button>
+    </div>
+  </header>
+
+  <section class="filters" id="filters"></section>
+  <div class="chips" id="chips"></div>
+  <div class="warn err" id="err" hidden></div>
+  <div class="warn" id="warn" hidden></div>
+
+<div class="tabs" id="tabs"><button data-t="ov">Overview</button><button data-t="cmp">Compare periods</button><button data-t="emp">Employees</button><button data-t="dq">Data quality <span class="b a" id="dqPill" hidden></span></button></div>
+<section class="view" id="v-ov">
+  <div class="bar"><b>Measure</b><div class="seg" id="metricSeg"></div><span class="sub">Changes the trend, comparison, top performers and tenure charts.</span></div>
+  <section class="kpis" id="kpis"></section>
+  <section class="flags" id="flags"></section>
+
+  <div class="grid">
+    <section class="panel"><h3>Trend by review period</h3><p>Click a point to filter by period.</p><div class="ch" id="chTrend"></div></section>
+    <section class="panel"><div class="row"><div><h3>Comparison</h3><p>Top 15 groups. Click a bar to filter.</p></div><div class="seg" id="dimSeg"></div></div><div class="ch" id="chCmp"></div></section>
+    <section class="panel"><h3>Performance rating distribution</h3><p>Number of reviews for each rating. Click a column to filter.</p><div class="ch" id="chRating"></div></section>
+    <section class="panel"><div class="row"><div><h3>Employees</h3><p>Click a bar to open details.</p></div><div class="seg" id="topSeg"><button data-v="top" class="on">Top 10</button><button data-v="bottom">Bottom 10</button></div></div><div class="ch" id="chTop"></div></section>
+    <section class="panel"><h3>9-Box Talent Matrix (KPI vs. Satisfaction)</h3><p>Click any talent segment to filter the entire dashboard.</p><div class="nbox" id="nineBox"></div></section>
+    <section class="panel"><h3>Tenure bands</h3><p>Selected measure by years in company. Click a column to filter.</p><div class="ch" id="chTen"></div></section>
+    <section class="panel"><h3>Employees by work mode</h3><p>Click a slice to filter.</p><div class="ch" id="chMode"></div></section>
+    <section class="panel"><h3>Promotion pipeline by designation</h3><p>Employees eligible vs not. Click a bar to filter.</p><div class="ch" id="chPromo"></div></section>
+    <section class="panel"><h3>Training hours vs KPI</h3><p>Sampled up to 1,500 employees for fast rendering. Click a dot to open details.</p><div class="ch" id="chSc1"></div></section>
+    <section class="panel"><h3>CTC vs KPI</h3><p>Latest CTC in lakh ₹ (sampled up to 1,500 employees). Click a dot to open details.</p><div class="ch" id="chSc2"></div></section>
+    <section class="panel" style="grid-column:1/-1"><h3>Group summary</h3><p>Follows the Comparison buttons (includes Manager scorecard). Click a row to filter, a header to sort.</p><div class="tw"><table id="gsTbl" style="min-width:950px"></table></div></section>
+  </div>
+</section>
+<section class="view" id="v-emp" hidden>
+  <section class="panel" style="margin-top:16px">
+    <div class="row"><div><h3>Employee scorecard</h3><p id="tInfo"></p></div><button class="btn" id="csv">Export CSV</button></div>
+    <div class="tw"><table id="tbl"></table></div>
+    <div class="pager"><span id="pInfo"></span><span><button class="btn" id="prev">‹ Prev</button> <button class="btn" id="next">Next ›</button></span></div>
+  </section>
+</section>
+
+<section class="view" id="v-cmp" hidden>
+  <div class="bar"><b>Compare</b><div class="sm"><select id="cFrom"></select></div><span class="sub">→</span><div class="sm"><select id="cTo"></select></div><span class="sub">Uses the filters above, except Review period. Click a measure row to use it in the group chart.</span></div>
+  <section class="panel" style="margin-top:12px"><div class="tw" style="max-height:none"><table id="cTbl" style="min-width:600px"></table></div></section>
+  <div class="cards" id="cCards"></div>
+  <div class="grid">
+    <section class="panel"><div class="row"><div><h3>Biggest movers</h3><p>KPI change per employee. Click a bar to open details.</p></div><div class="seg" id="cMovSeg"><button data-v="up" class="on">Improvers</button><button data-v="down">Decliners</button></div></div><div class="ch" id="chMov"></div></section>
+    <section class="panel"><div class="row"><div><h3>Group comparison</h3><p>Selected measure in both periods. Click a bar to filter.</p></div><div class="seg" id="dimSeg2"></div></div><div class="ch" id="chGrpCmp"></div></section>
+  </div>
+  <section class="panel" style="margin-top:16px"><h3>Employee movement</h3><p id="cmInfo"></p><div class="tw"><table id="mvTbl" style="min-width:760px"></table></div></section>
+</section>
+
+<section class="view" id="v-dq" hidden>
+  <div class="bar"><b>Data quality</b><span class="sub">Checks run on all rows of the Data tab. Click a bar to filter the list.</span></div>
+  <div class="cards" id="dqCards"></div>
+  <div class="grid">
+    <section class="panel"><h3>Issues by type</h3><p>Click a bar to filter the list.</p><div class="ch" id="chDq"></div></section>
+    <section class="panel"><h3>Issues by department</h3><p>For the issue type in the list.</p><div class="ch" id="chDqDept"></div></section>
+  </div>
+  <section class="panel" style="margin-top:16px"><div class="row"><div><h3>Issue list</h3><p id="dqInfo"></p></div><button class="btn" id="dqCsv">Export CSV</button></div>
+    <div class="tw"><table id="dqTbl" style="min-width:760px"></table></div>
+    <div class="pager"><span id="dqPInfo"></span><span><button class="btn" id="dqPrev">‹ Prev</button> <button class="btn" id="dqNext">Next ›</button></span></div></section>
+</section>
+
+<div class="bd" id="bd" hidden></div>
+<aside class="dr" id="dr" hidden>
+  <div class="row"><div><div class="sub">Employee details</div><h2 id="drT">—</h2><div class="sub" id="drM"></div></div><button class="btn" id="drX">✕</button></div>
+  <div id="drB" style="margin-top:12px"></div><div class="ch" id="chDr"></div>
+  <div style="margin-top:12px;display:flex;gap:8px"><button class="btn p" id="drF">Filter to this employee</button><button class="btn" id="drC">Close</button></div>
+</aside>
+</div>
+
+<script>
+'use strict';
+const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyVdWBMMOHe-K0xQ1Fdx56nbJm0kNdcGTjphUsY32xS_5S9QxXwLoJeUb8KiyULqQBU/exec';
+const $ = id => document.getElementById(id);
+const FILTERS = [['period','Review period'],['dept','Department'],['region','Region'],['desig','Designation'],['mode','Work mode'],['etype','Employment type'],['gender','Gender'],['promo','Promotion eligible'],['attr','Attrition']];
+const DIMS = { dept:'Department', mgr:'Manager', region:'Region', state:'State', city:'City', desig:'Designation', mode:'Work mode', etype:'Employment type', gender:'Gender', period:'Period' };
+const TB = ['0–2 yrs','2–5 yrs','5–10 yrs','10+ yrs'];
+const F = { period:'',dept:'',region:'',desig:'',mode:'',etype:'',gender:'',promo:'',attr:'',state:'',city:'',mgr:'',emp:'',rating:'',tb:'',flag:'',nbox:'',q:'' };
+const FLABEL = { period:'Period',dept:'Department',region:'Region',desig:'Designation',mode:'Work mode',etype:'Employment',gender:'Gender',promo:'Promotion eligible',attr:'Attrition',state:'State',city:'City',mgr:'Manager',emp:'Employee',rating:'Rating',tb:'Tenure',flag:'Check',nbox:'Talent Box',q:'Search' };
+const FLAGS = { lowkpi:'KPI below 50', lowatt:'Attendance below 90%' };
+const NBOX_LABELS = {
+  'HH': 'Star Performer (High KPI, High Sat)',
+  'HM': 'Strong Performer (High KPI, Med Sat)',
+  'HL': 'Burnout Risk (High KPI, Low Sat)',
+  'MH': 'Engaged Core (Med KPI, High Sat)',
+  'MM': 'Steady Core (Med KPI, Med Sat)',
+  'ML': 'At-Risk Core (Med KPI, Low Sat)',
+  'LH': 'Developing Talent (Low KPI, High Sat)',
+  'LM': 'Needs Coaching (Low KPI, Med Sat)',
+  'LL': 'Critical Action (Low KPI, Low Sat)'
+};
+
+let D = null, ROWS = [], ok = false, metric = 'kpi', dim = 'dept', sortK = 'kpi', sortD = -1, page = 1, topMode = 'top', has = {};
+const SIZE = 25;
+const NF = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }), NF0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const ok_ = v => v !== null && v !== undefined && isFinite(v);
+const f1 = v => ok_(v) ? NF.format(v) : '—', f0 = v => ok_(v) ? NF0.format(v) : '—', pc = v => ok_(v) ? v.toFixed(1) + '%' : '—', inr = v => ok_(v) ? '₹' + NF0.format(v) : '—';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const tbOf = t => !ok_(t) ? '' : t < 2 ? TB[0] : t < 5 ? TB[1] : t < 10 ? TB[2] : TB[3];
+const nboxOf = (kpi, sat) => {
+  if (!ok_(kpi) || !ok_(sat)) return '';
+  const k = kpi >= 75 ? 'H' : kpi >= 60 ? 'M' : 'L';
+  const s = sat >= 4 ? 'H' : sat >= 3 ? 'M' : 'L';
+  return k + s;
+};
+
+/* ---------- IndexedDB Local Persistence ---------- */
+const IDB_NAME = 'EmpPerfDashCacheV2';
+function idbGet(key) {
+  return new Promise(res => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kv');
+      req.onsuccess = () => {
+        const tx = req.result.transaction('kv', 'readonly');
+        const g = tx.objectStore('kv').get(key);
+        g.onsuccess = () => res(g.result || null);
+        g.onerror = () => res(null);
+      };
+      req.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+function idbSet(key, val) {
+  try {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => {
+      const tx = req.result.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(val, key);
+    };
+  } catch (e) {}
+}
+
+/* ---------- measures ---------- */
+const uniq = rs => new Set(rs.map(r => r.eid));
+const avg = (rs, k) => { let s = 0, c = 0; for (let i = 0; i < rs.length; i++) { const v = rs[i][k]; if (ok_(v)) { s += v; c++; } } return c ? s / c : null; };
+const sum = (rs, k) => { let s = 0; for (let i = 0; i < rs.length; i++) s += (rs[i][k] || 0); return s; };
+const share = (rs, k) => { const u = new Set(), y = new Set(); for (let i = 0; i < rs.length; i++) { const r = rs[i]; u.add(r.eid); if (r[k] === 'Yes') y.add(r.eid); } return u.size ? (y.size / u.size) * 100 : null; };
+const M = {
+  kpi:    ['Avg KPI score', rs => avg(rs, 'kpi'), f1, 'kpi'],
+  rating: ['Avg rating (1–5)', rs => avg(rs, 'rating'), v => ok_(v) ? v.toFixed(2) : '—', 'rating'],
+  att:    ['Avg attendance %', rs => avg(rs, 'att'), pc, 'att'],
+  sat:    ['Avg job satisfaction', rs => avg(rs, 'sat'), v => ok_(v) ? v.toFixed(2) : '—', 'sat'],
+  attr:   ['Attrition %', rs => share(rs, 'attr'), pc, 'attr'],
+  promo:  ['Promotion eligible %', rs => share(rs, 'promo'), pc, 'promo']
+};
+
+/* ---------- load & fast hydration ---------- */
+google.charts.load('current', { packages: ['corechart'] });
+google.charts.setOnLoadCallback(() => { ok = true; if (D) charts(); });
+
+function hydrateData(d, fromLocal) {
+  D = d; has = {}; d.keys.forEach(k => has[k] = true);
+  const kLen = d.keys.length;
+  const isDict = d.keys.map(k => k in d.dict);
+  const dicts = d.keys.map(k => d.dict[k] || null);
+  const rawRows = d.rows;
+  const rNums = d.rowNums || [];
+  const total = rawRows.length;
+  const out = new Array(total);
+
+  for (let ri = 0; ri < total; ri++) {
+    const r = rawRows[ri];
+    const o = {};
+    for (let ki = 0; ki < kLen; ki++) {
+      o[d.keys[ki]] = isDict[ki] ? dicts[ki][r[ki]] : r[ki];
+    }
+    o.eid = o.empId || o.name;
+    o.tbd = tbOf(o.tenure);
+    o.nb = nboxOf(o.kpi, o.sat);
+    o.row = rNums[ri] || null;
+    out[ri] = o;
+  }
+  ROWS = out;
+  $('err').hidden = true;
+  $('stamp').textContent = (fromLocal ? '⚡ Instant Local Cache · ' : 'Data: ') + d.updated + ' · ' + f0(ROWS.length) + ' reviews · ' + f0(uniq(ROWS).size) + ' employees · ' + d.sheet;
+  $('warn').hidden = !d.missing.length;
+  if (d.missing.length) $('warn').textContent = 'These columns were not found, so related filters and charts are limited: ' + d.missing.join(', ');
+  dq = null; buildControls(); cmpInit();
+  const nq = dqCompute().length;
+  $('dqPill').hidden = !nq; $('dqPill').textContent = f0(nq);
+  render();
+}
+
+async function fetchBackendData(forceRebuild) {
+  // 1. Native Google Apps Script execution environment
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(reject)
+        .getData(!!forceRebuild);
+    });
+  }
+  // 2. External Vercel / Static Web execution via Apps Script JSON API
+  const url = GAS_WEBAPP_URL + '?api=1' + (forceRebuild ? '&refresh=1' : '');
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching Apps Script API');
+  const data = await res.json();
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+async function load(forceRebuild) {
+  if (!forceRebuild) {
+    const cached = await idbGet('latest_payload');
+    if (cached && cached.rows && cached.rows.length) {
+      hydrateData(cached, true);
+    } else {
+      $('stamp').textContent = 'Loading pre-cached data…';
+    }
+  } else {
+    $('stamp').textContent = 'Rebuilding server cache from Google Sheet…';
+  }
+
+  try {
+    const d = await fetchBackendData(!!forceRebuild);
+    idbSet('latest_payload', d);
+    hydrateData(d, false);
+  } catch (e) {
+    if (!D) {
+      $('err').hidden = false;
+      $('err').textContent = (e && e.message ? e.message : String(e)) +
+        ' — Make sure your Apps Script Code.gs is updated with the ?api=1 JSON handler and deployed as "Anyone".';
+      $('stamp').textContent = 'Data not loaded';
+    }
+  }
+}
+
+/* ---------- controls ---------- */
+function buildControls() {
+  $('filters').innerHTML = FILTERS.filter(f => has[f[0]]).map(f => '<label>' + f[1] + '<select data-k="' + f[0] + '"></select></label>').join('') +
+    '<label>Employee search<input id="fQ" type="search" placeholder="Name or ID…" value="' + esc(F.q) + '"></label>';
+  fillSelects();
+  $('metricSeg').innerHTML = Object.keys(M).filter(k => has[M[k][3]]).map(k => '<button data-v="' + k + '">' + M[k][0] + '</button>').join('');
+  $('dimSeg').innerHTML = $('dimSeg2').innerHTML = Object.keys(DIMS).filter(k => has[k]).map(k => '<button data-v="' + k + '">' + DIMS[k] + '</button>').join('');
+  if (!has[M[metric][3]]) metric = Object.keys(M).find(k => has[M[k][3]]) || 'kpi';
+  if (!has[dim]) dim = Object.keys(DIMS).find(k => has[k]) || 'dept';
+}
+function fillSelects() {
+  document.querySelectorAll('#filters select').forEach(s => {
+    const k = s.dataset.k, vals = Array.from(new Set(ROWS.map(r => r[k]).filter(Boolean))).sort();
+    s.innerHTML = '<option value="">All (' + vals.length + ')</option>' + vals.map(v => '<option' + (v === F[k] ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+  });
+}
+
+/* ---------- filtering ---------- */
+const RK = ['period','dept','region','desig','mode','etype','gender','promo','attr','state','city','mgr'];
+function rowsF(except) {
+  const q = F.q.toLowerCase();
+  const out = [];
+  for (let i = 0; i < ROWS.length; i++) {
+    const r = ROWS[i];
+    let pass = true;
+    for (let j = 0; j < RK.length; j++) {
+      const k = RK[j];
+      if (k !== except && F[k] && r[k] !== F[k]) { pass = false; break; }
+    }
+    if (!pass) continue;
+    if (except !== 'emp' && F.emp && r.eid !== F.emp) continue;
+    if (except !== 'rating' && F.rating && String(r.rating) !== F.rating) continue;
+    if (except !== 'tb' && F.tb && r.tbd !== F.tb) continue;
+    if (except !== 'nbox' && F.nbox && r.nb !== F.nbox) continue;
+    if (F.flag === 'lowkpi' && !(r.kpi < 50)) continue;
+    if (F.flag === 'lowatt' && !(r.att < 90)) continue;
+    if (q && !((r.name || '').toLowerCase().includes(q) || (r.empId || '').toLowerCase().includes(q))) continue;
+    out.push(r);
+  }
+  return out;
+}
+function group(rs, keyf) {
+  const m = new Map();
+  rs.forEach(r => { const k = keyf(r); if (k === '' || k == null) return; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return Array.from(m, ([k, g]) => ({ k, rs: g, v: M[metric][1](g), n: uniq(g).size }));
+}
+function employees() {
+  const m = new Map();
+  rowsF().forEach(r => { if (!m.has(r.eid)) m.set(r.eid, []); m.get(r.eid).push(r); });
+  return Array.from(m, ([eid, rs]) => {
+    const last = rs.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).pop();
+    const e = { eid, name: last.name, empId: last.empId, dept: last.dept, desig: last.desig, region: last.region, mgr: last.mgr, n: rs.length,
+      kpi: avg(rs, 'kpi'), rating: avg(rs, 'rating'), att: avg(rs, 'att'), sat: avg(rs, 'sat'), bonus: sum(rs, 'bonus'), ctc: last.ctc, train: avg(rs, 'train'), ot: avg(rs, 'ot'),
+      promo: last.promo || '', attr: rs.some(r => r.attr === 'Yes') ? 'Yes' : (last.attr || '') };
+    e.v = M[metric][1](rs); return e;
+  });
+}
+const bandOf = k => !ok_(k) ? '' : k >= 75 ? 'Strong' : k >= 60 ? 'Average' : 'Low';
+
+/* ---------- render ---------- */
+function render() {
+  chips(); sync();
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + tab);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  if (!D) return;
+  if (tab === 'ov') { kpis(); renderNineBox(); groupTable(); }
+  if (tab === 'emp') table();
+  if (tab === 'cmp') cmpTable();
+  if (tab === 'dq') dqTable();
+  if (ok) charts();
+  if (drawerKey) drawerRender();
+}
+function sync() {
+  document.querySelectorAll('#metricSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === metric));
+  document.querySelectorAll('#dimSeg button, #dimSeg2 button').forEach(b => b.classList.toggle('on', b.dataset.v === dim));
+  document.querySelectorAll('#topSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === topMode));
+  fillSelects();
+}
+function chipText(k, v) {
+  if (k === 'emp') { const r = ROWS.find(x => x.eid === v); return r ? r.name : v; }
+  if (k === 'nbox') return NBOX_LABELS[v] || v;
+  return k === 'flag' ? FLAGS[v] : v;
+}
+function chips() {
+  const items = Object.keys(F).filter(k => F[k]);
+  $('chips').innerHTML = items.map(k => '<span class="chip" data-k="' + k + '">' + FLABEL[k] + ': <b>' + esc(chipText(k, F[k])) + '</b> ✕</span>').join('') +
+    (items.length ? '<span class="chip" data-k="*">↺ Reset all</span>' : '');
+}
+function kpis() {
+  const rs = rowsF(), emp = uniq(rs).size;
+  const k = (l, v, s, c) => '<div class="kpi" style="--c:' + c + '"><small>' + l + '</small><b>' + v + '</b><i>' + s + '</i></div>';
+  $('kpis').innerHTML =
+    k('Employees', f0(emp), f0(rs.length) + ' reviews', '#22d3ee') +
+    k('Avg KPI', f1(avg(rs, 'kpi')), 'Score', '#34d399') +
+    k('Avg rating', ok_(avg(rs, 'rating')) ? avg(rs, 'rating').toFixed(2) : '—', 'Out of 5', '#3b82f6') +
+    k('Attendance', pc(avg(rs, 'att')), 'Average', '#fbbf24') +
+    k('Satisfaction', ok_(avg(rs, 'sat')) ? avg(rs, 'sat').toFixed(2) : '—', 'Out of 5', '#a78bfa') +
+    k('Attrition', pc(share(rs, 'attr')), 'Of employees', '#fb7185') +
+    k('Promotion eligible', pc(share(rs, 'promo')), 'Of employees', '#22d3ee') +
+    k('Total bonus', inr(sum(rs, 'bonus')), 'Avg CTC ' + inr(avg(rs, 'ctc')), '#34d399');
+  const lowK = uniq(rs.filter(r => r.kpi < 50)).size, lowA = uniq(rs.filter(r => r.att < 90)).size;
+  const card = (l, v, s, on, a) => '<button class="kpi' + (on ? ' on' : '') + '" data-card="' + a + '" style="--c:#fbbf24"><small>' + l + '</small><b>' + v + '</b><i>' + s + (on ? ' · click to remove' : ' · click to filter') + '</i></button>';
+  $('flags').innerHTML =
+    card('Low KPI (below 50)', f0(lowK), 'Employees with a low review', F.flag === 'lowkpi', 'lowkpi') +
+    card('Low attendance (below 90%)', f0(lowA), 'Employees to check', F.flag === 'lowatt', 'lowatt') +
+    card('Promotion eligible', f0(uniq(rs.filter(r => r.promo === 'Yes')).size), 'Employees', F.promo === 'Yes', 'promo') +
+    card('Attrition flagged', f0(uniq(rs.filter(r => r.attr === 'Yes')).size), 'Employees', F.attr === 'Yes', 'attr');
+}
+
+function renderNineBox() {
+  const rs = rowsF('nbox');
+  const counts = {};
+  Object.keys(NBOX_LABELS).forEach(k => counts[k] = new Set());
+  rs.forEach(r => { if (r.nb && counts[r.nb]) counts[r.nb].add(r.eid); });
+  const total = Math.max(1, uniq(rs).size);
+  const order = ['HL','HM','HH','ML','MM','MH','LL','LM','LH'];
+  const colors = { HH:'#34d399', HM:'#22d3ee', HL:'#fbbf24', MH:'#3b82f6', MM:'#94a3b8', ML:'#fb923c', LH:'#a78bfa', LM:'#cbd5e1', LL:'#fb7185' };
+  $('nineBox').innerHTML = order.map(code => {
+    const cnt = counts[code].size;
+    const pct = ((cnt / total) * 100).toFixed(1);
+    const active = F.nbox === code;
+    return '<button class="nb-cell' + (active ? ' on' : '') + '" onclick="toggle(\'nbox\',\'' + code + '\')">' +
+      '<small style="color:' + colors[code] + ';">' + esc(NBOX_LABELS[code].split(' (')[0]) + '</small>' +
+      '<b>' + f0(cnt) + ' <span style="font-size:12px;font-weight:500;color:var(--m);">(' + pct + '%)</span></b>' +
+      '<span>' + esc(NBOX_LABELS[code].split('(')[1].replace(')', '')) + '</span>' +
+    '</button>';
+  }).join('');
+}
+
+/* ---------- charts ---------- */
+const AX = { textStyle: { color: '#b9c9de', fontSize: 13 }, gridlines: { color: '#1c2c46' }, baselineColor: '#3d5273', titleTextStyle: { color: '#8296b2' } };
+function draw(id, type, rows, opt, onSel) {
+  const el = $(id);
+  if (rows.length < 2) { el.innerHTML = '<div class="msg">No data for the current filters.</div>'; return; }
+  const ch = new google.visualization[type](el);
+  google.visualization.events.addListener(ch, 'select', () => {
+    const s = ch.getSelection()[0]; ch.setSelection([]);
+    if (s && s.row != null && onSel) setTimeout(() => onSel(s.row), 0);
+  });
+  ch.draw(google.visualization.arrayToDataTable(rows), Object.assign({
+    backgroundColor: 'transparent', fontSize: 13, legend: { position: 'none' }, hAxis: AX, vAxis: AX,
+    chartArea: { left: 70, right: 20, top: 24, bottom: 50 }
+  }, opt));
+}
+function toggle(k, v) { F[k] = F[k] === v ? '' : v; render(); }
+const tip = (l, v) => l + '\n' + M[metric][0] + ': ' + M[metric][2](v);
+
+function charts() {
+  if (tab === 'cmp') return cmpCharts();
+  if (tab === 'dq') return dqCharts();
+  if (tab !== 'ov') return;
+  const mi = M[metric], dimKey = (has[dim] ? dim : 'dept');
+
+  const tg = group(rowsF('period'), r => r.period).sort((a, b) => a.k.localeCompare(b.k));
+  draw('chTrend', 'LineChart', [['Period', mi[0], { role: 'tooltip' }]].concat(tg.map(g => [g.k, g.v, tip(g.k, g.v)])),
+    { colors: ['#22d3ee'], pointSize: 8, lineWidth: 3, vAxis: Object.assign({}, AX) }, i => toggle('period', tg[i].k));
+
+  const cg = group(rowsF(dimKey), r => r[dimKey]).filter(g => ok_(g.v)).sort((a, b) => b.v - a.v).slice(0, 15);
+  draw('chCmp', 'BarChart', [[DIMS[dimKey], mi[0], { role: 'style' }, { role: 'tooltip' }]].concat(cg.map(g =>
+    [g.k.length > 24 ? g.k.slice(0, 23) + '…' : g.k, g.v, 'color:' + (F[dimKey] && F[dimKey] !== g.k ? '#334155' : '#22d3ee'), tip(g.k, g.v) + '\nEmployees: ' + g.n])),
+    { chartArea: { left: 170, right: 20, top: 10, bottom: 34 }, height: Math.max(340, cg.length * 28 + 50) }, i => toggle(dimKey, cg[i].k));
+
+  const cnt = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  rowsF('rating').forEach(r => { if (cnt[r.rating] !== undefined) cnt[r.rating]++; });
+  const col = { 1: '#fb7185', 2: '#fb923c', 3: '#fbbf24', 4: '#22d3ee', 5: '#34d399' };
+  draw('chRating', 'ColumnChart', [['Rating', 'Reviews', { role: 'style' }, { role: 'annotation' }]].concat([1, 2, 3, 4, 5].map(k =>
+    [k + ' ★', cnt[k], 'color:' + (F.rating && F.rating !== String(k) ? '#334155' : col[k]), f0(cnt[k])])),
+    { vAxis: Object.assign({ minValue: 0 }, AX) }, i => toggle('rating', String(i + 1)));
+
+  const useM = (metric === 'attr' || metric === 'promo') ? 'kpi' : metric;
+  const old = metric; metric = useM;
+  const emps = employees().filter(e => ok_(e.v)).sort((a, b) => topMode === 'bottom' ? a.v - b.v : b.v - a.v).slice(0, 10);
+  draw('chTop', 'BarChart', [['Employee', M[useM][0], { role: 'style' }, { role: 'tooltip' }]].concat(emps.map(e =>
+    [e.name.length > 22 ? e.name.slice(0, 21) + '…' : e.name, e.v, 'color:' + (F.emp && F.emp !== e.eid ? '#334155' : topMode === 'bottom' ? '#fb7185' : '#34d399'),
+      e.name + ' (' + e.empId + ')\n' + e.dept + ' · ' + e.desig + '\n' + M[useM][0] + ': ' + M[useM][2](e.v)])),
+    { chartArea: { left: 170, right: 20, top: 10, bottom: 34 } }, i => openEmp(emps[i].eid));
+  metric = old;
+
+  const bg = group(rowsF('tb'), r => r.tbd).sort((a, b) => TB.indexOf(a.k) - TB.indexOf(b.k));
+  draw('chTen', 'ColumnChart', [['Tenure', mi[0], { role: 'style' }, { role: 'annotation' }, { role: 'tooltip' }]].concat(bg.map(g =>
+    [g.k, g.v, 'color:' + (F.tb && F.tb !== g.k ? '#334155' : '#a78bfa'), mi[2](g.v), tip(g.k, g.v) + '\nEmployees: ' + g.n])),
+    { vAxis: Object.assign({ minValue: 0 }, AX) }, i => toggle('tb', bg[i].k));
+  ovExtra();
+}
+
+/* ---------- table ---------- */
+const COLS = [['name','Employee',1],['empId','ID',1],['dept','Department',1],['desig','Designation',1],['region','Region',1],['mgr','Manager',1],['n','Reviews'],['kpi','KPI'],['rating','Rating'],['att','Attend %'],['sat','Satisf.'],['bonus','Bonus ₹'],['ctc','CTC ₹'],['promo','Promo',1],['attr','Attrition',1],['band','Band',1]];
+function table() {
+  const list = employees(), val = (e, k) => k === 'band' ? bandOf(e.kpi) : e[k];
+  list.sort((a, b) => {
+    const x = val(a, sortK), y = val(b, sortK), nx = x === null || x === undefined || x === '', ny = y === null || y === undefined || y === '';
+    if (nx || ny) return nx - ny;
+    return sortD * (typeof x === 'string' ? x.localeCompare(y) : x - y);
+  });
+  const pages = Math.max(1, Math.ceil(list.length / SIZE)); page = Math.min(page, pages);
+  const sl = list.slice((page - 1) * SIZE, page * SIZE);
+  $('tInfo').textContent = f0(list.length) + ' employees · averages over their reviews · click a row for details, a header to sort';
+  $('pInfo').textContent = list.length ? 'Showing ' + ((page - 1) * SIZE + 1) + '–' + ((page - 1) * SIZE + sl.length) + ' of ' + f0(list.length) : '';
+  $('prev').disabled = page <= 1; $('next').disabled = page >= pages;
+  const bd = b => b ? '<span class="b ' + { Strong: 'g', Average: 'a', Low: 'r' }[b] + '">' + b + '</span>' : '—';
+  const yn = (v, bad) => v ? '<span class="b ' + (v === 'Yes' ? (bad ? 'r' : 'g') : 's') + '">' + v + '</span>' : '—';
+  $('tbl').innerHTML = '<thead><tr>' + COLS.map(c => '<th class="' + (c[2] ? 'l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortK === c[0] ? (sortD > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>' +
+    (sl.length ? sl.map(e => '<tr data-e="' + esc(e.eid) + '"' + (F.emp === e.eid ? ' class="sel"' : '') + '><td class="l"><b>' + esc(e.name) + '</b></td><td class="l">' + esc(e.empId) + '</td><td class="l">' + esc(e.dept) + '</td><td class="l">' + esc(e.desig) + '</td><td class="l">' + esc(e.region) + '</td><td class="l">' + esc(e.mgr) + '</td><td>' + e.n + '</td><td>' + f1(e.kpi) + '</td><td>' + (ok_(e.rating) ? e.rating.toFixed(2) : '—') + '</td><td>' + pc(e.att) + '</td><td>' + (ok_(e.sat) ? e.sat.toFixed(2) : '—') + '</td><td>' + f0(e.bonus) + '</td><td>' + f0(e.ctc) + '</td><td class="l">' + yn(e.promo, false) + '</td><td class="l">' + yn(e.attr, true) + '</td><td class="l">' + bd(bandOf(e.kpi)) + '</td></tr>').join('')
+      : '<tr><td colspan="16" style="text-align:center;padding:30px;color:#8296b2">No employees match the current filters.</td></tr>') + '</tbody>';
+  table.list = list;
+}
+function exportCsv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const head = ['Employee', 'ID', 'Department', 'Designation', 'Region', 'Manager', 'Reviews', 'Avg KPI', 'Avg rating', 'Avg attendance %', 'Avg satisfaction', 'Total bonus INR', 'Latest CTC INR', 'Promotion eligible', 'Attrition', 'Band'];
+  const r2 = v => ok_(v) ? Math.round(v * 100) / 100 : '';
+  const lines = (table.list || []).map(e => [e.name, e.empId, e.dept, e.desig, e.region, e.mgr, e.n, r2(e.kpi), r2(e.rating), r2(e.att), r2(e.sat), r2(e.bonus), r2(e.ctc), e.promo, e.attr, bandOf(e.kpi)].map(q).join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [head.map(q).join(',')].concat(lines).join('\r\n')], { type: 'text/csv' }));
+  a.download = 'Employee_Performance.csv'; a.click();
+}
+
+let tab = 'ov', cFrom = '', cTo = '', cSeg = '', cMov = 'up', gsK = 'n', gsD = -1, dqType = '', dqPage = 1, drawerKey = '', dq = null;
+const hdr = (cols, sk, sd) => '<thead><tr>' + cols.map(c => '<th class="' + (c[2] ? 'l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sk === c[0] ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead>';
+const d2 = v => ok_(v) ? v.toFixed(2) : '—';
+
+function groupTable() {
+  const key = has[dim] ? dim : 'dept';
+  const gs = group(rowsF(key), r => r[key]).map(g => ({ k: g.k, n: g.n, rv: g.rs.length, kpi: avg(g.rs, 'kpi'), rating: avg(g.rs, 'rating'), att: avg(g.rs, 'att'), sat: avg(g.rs, 'sat'), attr: share(g.rs, 'attr'), promo: share(g.rs, 'promo'), bonus: avg(g.rs, 'bonus'), ctc: avg(g.rs, 'ctc') }));
+  gs.sort((a, b) => gsK === 'k' ? gsD * a.k.localeCompare(b.k) : gsD * ((ok_(a[gsK]) ? a[gsK] : -1e18) - (ok_(b[gsK]) ? b[gsK] : -1e18)));
+  const cols = [['k', DIMS[key], 1], ['n', 'Employees'], ['rv', 'Reviews'], ['kpi', 'KPI'], ['rating', 'Rating'], ['att', 'Attend %'], ['sat', 'Satisf.'], ['attr', 'Attrition %'], ['promo', 'Promo %'], ['bonus', 'Avg bonus ₹'], ['ctc', 'Avg CTC ₹']];
+  $('gsTbl').dataset.key = key;
+  $('gsTbl').innerHTML = hdr(cols, gsK, gsD) + '<tbody>' + (gs.length ? gs.slice(0, 100).map(g => '<tr data-g="' + esc(g.k) + '"' + (F[key] === g.k ? ' class="sel"' : '') + '><td class="l"><b>' + esc(g.k) + '</b></td><td>' + f0(g.n) + '</td><td>' + f0(g.rv) + '</td><td>' + f1(g.kpi) + '</td><td>' + d2(g.rating) + '</td><td>' + pc(g.att) + '</td><td>' + d2(g.sat) + '</td><td>' + pc(g.attr) + '</td><td>' + pc(g.promo) + '</td><td>' + f0(g.bonus) + '</td><td>' + f0(g.ctc) + '</td></tr>').join('') : '<tr><td colspan="11" style="text-align:center;padding:30px;color:#8296b2">No data for the current filters.</td></tr>') + '</tbody>';
+}
+
+function ovExtra() {
+  const pal = ['#22d3ee', '#a78bfa', '#fbbf24', '#34d399', '#fb7185', '#3b82f6'];
+  const mg = group(rowsF('mode'), r => r.mode).sort((a, b) => b.n - a.n);
+  draw('chMode', 'PieChart', [['Mode', 'Employees']].concat(mg.map(g => [g.k, g.n])), { pieHole: .55, slices: mg.map((g, i) => ({ color: F.mode && F.mode !== g.k ? '#243049' : pal[i % 6] })), legend: { position: 'right', textStyle: { color: '#b9c9de', fontSize: 13 } }, chartArea: { left: 10, top: 14, width: '92%', height: '84%' }, pieSliceTextStyle: { color: '#04111c', bold: true } }, i => toggle('mode', mg[i].k));
+
+  const pg = group(rowsF('desig'), r => r.desig).map(g => { const y = new Set(g.rs.filter(r => r.promo === 'Yes').map(r => r.eid)).size; return { k: g.k, y, no: g.n - y, t: g.n }; }).sort((a, b) => b.t - a.t).slice(0, 12);
+  draw('chPromo', 'BarChart', [['Designation', 'Eligible', 'Not eligible']].concat(pg.map(g => [g.k, g.y, g.no])), { isStacked: true, colors: ['#34d399', '#3b5273'], legend: { position: 'top', textStyle: { color: '#b9c9de' } }, chartArea: { left: 150, right: 20, top: 30, bottom: 30 } }, i => toggle('desig', pg[i].k));
+
+  const es = employees().filter(e => ok_(e.kpi));
+  const step = Math.max(1, Math.ceil(es.length / 1500));
+  const sampled = es.filter((_, idx) => idx % step === 0);
+  const sc = (id, xk, xl, xf) => {
+    const pts = sampled.filter(e => ok_(e[xk]));
+    draw(id, 'ScatterChart', [[xl, 'KPI', { role: 'tooltip' }]].concat(pts.map(e => [xf(e[xk]), e.kpi, e.name + ' (' + e.empId + ')\n' + xl + ': ' + f1(xf(e[xk])) + '\nKPI: ' + f1(e.kpi)])),
+      { colors: ['#22d3ee'], pointSize: 4, hAxis: Object.assign({ title: xl }, AX), vAxis: Object.assign({ title: 'Avg KPI' }, AX), chartArea: { left: 70, right: 20, top: 20, bottom: 60 } }, i => openEmp(pts[i].eid));
+  };
+  sc('chSc1', 'train', 'Avg training hours', v => v);
+  sc('chSc2', 'ctc', 'Latest CTC (₹ lakh)', v => v / 1e5);
+}
+
+const PERIODS = () => Array.from(new Set(ROWS.map(r => r.period).filter(Boolean))).sort();
+function cmpInit() {
+  const p = PERIODS();
+  if (!p.includes(cFrom) || !p.includes(cTo)) { cTo = p[p.length - 1] || ''; cFrom = p[p.length - 2] || p[0] || ''; }
+  const o = v => p.map(x => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  $('cFrom').innerHTML = o(cFrom); $('cTo').innerHTML = o(cTo);
+}
+function cmpData() {
+  const rs = rowsF('period'), A = rs.filter(r => r.period === cFrom), B = rs.filter(r => r.period === cTo);
+  const mk = a => { const m = new Map(); a.forEach(r => { if (!m.has(r.eid)) m.set(r.eid, []); m.get(r.eid).push(r); }); return m; };
+  const ma = mk(A), mb = mk(B), all = new Set([...ma.keys(), ...mb.keys()]);
+  const list = Array.from(all, eid => {
+    const a = ma.get(eid), b = mb.get(eid), ref = (b || a)[0];
+    const ka = a ? avg(a, 'kpi') : null, kb = b ? avg(b, 'kpi') : null, d = ok_(ka) && ok_(kb) ? kb - ka : null;
+    return { eid, name: ref.name, empId: ref.empId, dept: ref.dept, desig: ref.desig, ka, kb, d, seg: !a ? 'new' : !b ? 'left' : d === null ? 'flat' : d >= 0.5 ? 'up' : d <= -0.5 ? 'down' : 'flat' };
+  });
+  return { A, B, list };
+}
+const SEGS = () => [['up', 'Improved', '#34d399', 'KPI up by 0.5 or more', 'g'], ['down', 'Declined', '#fb7185', 'KPI down by 0.5 or more', 'r'], ['flat', 'Stable', '#94a3b8', 'Within ±0.5', 's'], ['new', 'New in ' + cTo, '#a78bfa', 'Not reviewed in ' + cFrom, 'a'], ['left', 'Not in ' + cTo, '#fbbf24', 'Reviewed only in ' + cFrom, 'a']];
+function cmpTable() {
+  const { A, B, list } = cmpData();
+  const ms = [['Employees', rs => uniq(rs).size, f0, 1, ''], ['Reviews', rs => rs.length, f0, 1, ''], ['Avg KPI', rs => avg(rs, 'kpi'), f1, 1, 'kpi'], ['Avg rating', rs => avg(rs, 'rating'), d2, 1, 'rating'], ['Attendance %', rs => avg(rs, 'att'), pc, 1, 'att'], ['Satisfaction', rs => avg(rs, 'sat'), d2, 1, 'sat'], ['Attrition %', rs => share(rs, 'attr'), pc, -1, 'attr'], ['Promotion eligible %', rs => share(rs, 'promo'), pc, 1, 'promo'], ['Total bonus ₹', rs => sum(rs, 'bonus'), f0, 1, ''], ['Avg overtime hrs', rs => avg(rs, 'ot'), f1, -1, ''], ['Avg training hrs', rs => avg(rs, 'train'), f1, 1, '']];
+  $('cTbl').innerHTML = '<thead><tr><th class="l">Measure</th><th>' + esc(cFrom) + '</th><th>' + esc(cTo) + '</th><th>Change</th><th>Change %</th></tr></thead><tbody>' + ms.map(m => {
+    const a = m[1](A), b = m[1](B), d = ok_(a) && ok_(b) ? b - a : null, p = d !== null && Math.abs(a) > 1e-9 ? d / Math.abs(a) * 100 : null;
+    const tone = d === null || Math.abs(d) < 1e-9 ? '' : ((d > 0) === (m[3] > 0) ? 'up' : 'dn');
+    return '<tr' + (m[4] ? ' data-m="' + m[4] + '"' + (metric === m[4] ? ' class="sel"' : '') : '') + '><td class="l"><b>' + m[0] + '</b></td><td>' + m[2](a) + '</td><td>' + m[2](b) + '</td><td class="' + tone + '">' + (d === null ? '—' : (d > 0 ? '+' : d < 0 ? '−' : '') + m[2](Math.abs(d))) + '</td><td class="' + tone + '">' + (p === null ? '—' : (p > 0 ? '+' : '−') + Math.abs(p).toFixed(1) + '%') + '</td></tr>';
+  }).join('') + '</tbody>';
+  const S = SEGS();
+  $('cCards').innerHTML = S.map(s => '<button class="kpi' + (cSeg === s[0] ? ' on' : '') + '" data-s="' + s[0] + '" style="--c:' + s[2] + '"><small>' + esc(s[1]) + '</small><b>' + f0(list.filter(x => x.seg === s[0]).length) + '</b><i>' + esc(s[3]) + (cSeg === s[0] ? ' · click to remove' : ' · click to filter') + '</i></button>').join('');
+  const shown = list.filter(x => !cSeg || x.seg === cSeg).sort((a, b) => (ok_(b.d) ? b.d : -1e9) - (ok_(a.d) ? a.d : -1e9));
+  $('cmInfo').textContent = f0(shown.length) + ' employees' + (shown.length > 200 ? ' · first 200 shown' : '') + ' · click a row for details';
+  const lab = Object.fromEntries(S.map(s => [s[0], [s[1], s[4]]]));
+  $('mvTbl').innerHTML = '<thead><tr><th class="l">Employee</th><th class="l">ID</th><th class="l">Department</th><th class="l">Designation</th><th>KPI ' + esc(cFrom) + '</th><th>KPI ' + esc(cTo) + '</th><th>Change</th><th class="l">Movement</th></tr></thead><tbody>' +
+    shown.slice(0, 200).map(x => '<tr data-e="' + esc(x.eid) + '"><td class="l"><b>' + esc(x.name) + '</b></td><td class="l">' + esc(x.empId) + '</td><td class="l">' + esc(x.dept) + '</td><td class="l">' + esc(x.desig) + '</td><td>' + f1(x.ka) + '</td><td>' + f1(x.kb) + '</td><td class="' + (x.d > 0 ? 'up' : x.d < 0 ? 'dn' : '') + '">' + (x.d === null ? '—' : (x.d > 0 ? '+' : x.d < 0 ? '−' : '') + f1(Math.abs(x.d))) + '</td><td class="l"><span class="b ' + lab[x.seg][1] + '">' + esc(lab[x.seg][0]) + '</span></td></tr>').join('') + '</tbody>';
+}
+function cmpCharts() {
+  const { A, B, list } = cmpData();
+  const mv = list.filter(x => cMov === 'up' ? x.d > 0 : x.d < 0).sort((a, b) => cMov === 'up' ? b.d - a.d : a.d - b.d).slice(0, 10);
+  draw('chMov', 'BarChart', [['Employee', 'KPI change', { role: 'style' }, { role: 'tooltip' }]].concat(mv.map(x => [x.name.length > 22 ? x.name.slice(0, 21) + '…' : x.name, x.d, 'color:' + (cMov === 'up' ? '#34d399' : '#fb7185'), x.name + ' (' + x.empId + ')\n' + x.dept + '\n' + cFrom + ': ' + f1(x.ka) + '\n' + cTo + ': ' + f1(x.kb)])),
+    { chartArea: { left: 170, right: 20, top: 10, bottom: 34 } }, i => openEmp(mv[i].eid));
+  const key = has[dim] ? dim : 'dept', mi = M[metric];
+  const mk = a => { const m = new Map(); a.forEach(r => { const k = r[key]; if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return m; };
+  const ga = mk(A), gb = mk(B);
+  const keys = Array.from(new Set([...ga.keys(), ...gb.keys()])).map(k => ({ k, a: ga.has(k) ? mi[1](ga.get(k)) : null, b: gb.has(k) ? mi[1](gb.get(k)) : null }))
+    .sort((x, y) => (ok_(y.b) ? y.b : -1e9) - (ok_(x.b) ? x.b : -1e9)).slice(0, 15);
+  draw('chGrpCmp', 'ColumnChart', [[DIMS[key], cFrom, cTo]].concat(keys.map(x => [x.k.length > 16 ? x.k.slice(0, 15) + '…' : x.k, ok_(x.a) ? x.a : 0, ok_(x.b) ? x.b : 0])),
+    { colors: ['#3b82f6', '#22d3ee'], legend: { position: 'top', textStyle: { color: '#b9c9de' } }, hAxis: Object.assign({ slantedText: keys.length > 6 }, AX), vAxis: Object.assign({ title: mi[0], minValue: 0 }, AX), chartArea: { left: 70, right: 20, top: 40, bottom: 70 } }, i => toggle(key, keys[i].k));
+}
+
+function openEmp(eid) { drawerKey = eid; $('dr').hidden = false; $('bd').hidden = false; drawerRender(); }
+function closeDr() { drawerKey = ''; $('dr').hidden = true; $('bd').hidden = true; }
+function drawerRender() {
+  const rs = ROWS.filter(r => r.eid === drawerKey).sort((a, b) => (a.period || '').localeCompare(b.period || ''));
+  if (!rs.length) { closeDr(); return; }
+  const l = rs[rs.length - 1];
+  $('drT').textContent = l.name;
+  $('drM').textContent = [l.empId, l.dept, l.desig, l.city && l.state ? l.city + ', ' + l.state : '', l.mgr ? 'Manager: ' + l.mgr : '', l.mode, l.etype, ok_(l.tenure) ? f1(l.tenure) + ' yrs tenure' : ''].filter(Boolean).join(' · ');
+  const cols = [['period', 'Period', 0], ['kpi', 'KPI', f1], ['rating', 'Rating', f0], ['att', 'Attend %', pc], ['sat', 'Satisf.', f0], ['proj', 'Projects', f0], ['train', 'Training h', f0], ['ot', 'Overtime h', f0], ['bonus', 'Bonus ₹', f0], ['ctc', 'CTC ₹', f0], ['promo', 'Promo', 0], ['attr', 'Attrition', 0]].filter(c => has[c[0]]);
+  const first = rs[0], d = ok_(first.kpi) && ok_(l.kpi) ? l.kpi - first.kpi : null;
+  $('drB').innerHTML = '<div class="chips" style="margin:0 0 8px"><span class="chip">' + rs.length + ' reviews</span><span class="chip">Avg KPI ' + f1(avg(rs, 'kpi')) + '</span><span class="chip">Avg attendance ' + pc(avg(rs, 'att')) + '</span>' +
+    (rs.length > 1 && d !== null ? '<span class="chip ' + (d >= 0 ? 'up' : 'dn') + '">KPI ' + first.period + ' → ' + l.period + ': ' + (d >= 0 ? '+' : '−') + f1(Math.abs(d)) + '</span>' : '') + '</div>' +
+    '<div class="tw"><table><thead><tr>' + cols.map(c => '<th class="' + (c[2] ? '' : 'l') + '">' + c[1] + '</th>').join('') + '</tr></thead><tbody>' +
+    rs.map(r => '<tr>' + cols.map(c => '<td class="' + (c[2] ? '' : 'l') + '">' + (c[2] ? c[2](r[c[0]]) : esc(r[c[0]] || '—')) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  if (ok) draw('chDr', 'LineChart', [['Period', 'KPI', 'Attendance %']].concat(rs.map(r => [r.period, ok_(r.kpi) ? r.kpi : 0, ok_(r.att) ? r.att : 0])),
+    { colors: ['#22d3ee', '#fbbf24'], pointSize: 7, lineWidth: 3, legend: { position: 'top', textStyle: { color: '#b9c9de' } }, chartArea: { left: 60, right: 20, top: 40, bottom: 40 } }, null);
+}
+
+function dqCompute() {
+  if (dq) return dq;
+  const out = [], seen = new Set(), names = new Map(), attrP = new Map();
+  const add = (r, t) => out.push({ row: r.row, eid: r.eid, name: r.name, dept: r.dept || '—', period: r.period || '—', type: t });
+  ROWS.forEach(r => {
+    if (has.kpi) { if (!ok_(r.kpi)) add(r, 'KPI score is empty'); else if (r.kpi < 0 || r.kpi > 100) add(r, 'KPI score outside 0–100'); }
+    if (has.rating) { if (!ok_(r.rating)) add(r, 'Rating is empty'); else if (r.rating < 1 || r.rating > 5) add(r, 'Rating outside 1–5'); }
+    if (has.att && ok_(r.att) && (r.att < 0 || r.att > 100)) add(r, 'Attendance outside 0–100%');
+    if (has.sat && ok_(r.sat) && (r.sat < 1 || r.sat > 5)) add(r, 'Satisfaction outside 1–5');
+    if (['ctc', 'bonus', 'ot', 'train', 'proj'].some(k => ok_(r[k]) && r[k] < 0)) add(r, 'Negative amount or hours');
+    if (has.dept && !r.dept) add(r, 'Department is empty');
+    if (has.mgr && !r.mgr) add(r, 'Manager is empty');
+    if (has.date && !r.date) add(r, 'Review date missing or invalid');
+    const dk = r.eid + '|' + r.period;
+    if (seen.has(dk)) add(r, 'Employee repeated in the same period'); else seen.add(dk);
+    if (has.empId && has.name) { if (!names.has(r.empId)) names.set(r.empId, r.name); else if (names.get(r.empId) !== r.name) add(r, 'Employee ID has different names'); }
+    if (r.attr === 'Yes' && (!attrP.has(r.eid) || r.period < attrP.get(r.eid))) attrP.set(r.eid, r.period);
+  });
+  ROWS.forEach(r => { const p = attrP.get(r.eid); if (p && r.period > p) add(r, 'Review after attrition flag'); });
+  return (dq = out.sort((a, b) => (a.row || 0) - (b.row || 0)));
+}
+const dqList = () => dqCompute().filter(i => !dqType || i.type === dqType);
+function dqTable() {
+  const all = dqCompute(), list = dqList();
+  const bad = new Set(all.map(i => i.row)).size, emps = new Set(all.map(i => i.eid)).size;
+  const c = (l, v, s, col) => '<div class="kpi" style="--c:' + col + '"><small>' + l + '</small><b>' + v + '</b><i>' + s + '</i></div>';
+  $('dqCards').innerHTML = c('Rows checked', f0(ROWS.length), 'In the Data tab', '#22d3ee') + c('Issues found', f0(all.length), 'All checks', all.length ? '#fbbf24' : '#34d399') +
+    c('Rows with issues', f0(bad), 'Distinct rows', bad ? '#fbbf24' : '#34d399') + c('Employees affected', f0(emps), 'Distinct IDs', emps ? '#fbbf24' : '#34d399') +
+    c('Clean rows', pc(ROWS.length ? (ROWS.length - bad) / ROWS.length * 100 : null), 'No issue found', '#34d399');
+  const pages = Math.max(1, Math.ceil(list.length / SIZE)); dqPage = Math.min(dqPage, pages);
+  const sl = list.slice((dqPage - 1) * SIZE, dqPage * SIZE);
+  $('dqInfo').textContent = f0(list.length) + ' issues' + (dqType ? ' · ' + dqType + ' (click the bar again to remove)' : '') + ' · click a row for details';
+  $('dqPInfo').textContent = list.length ? 'Showing ' + ((dqPage - 1) * SIZE + 1) + '–' + ((dqPage - 1) * SIZE + sl.length) + ' of ' + f0(list.length) : '';
+  $('dqPrev').disabled = dqPage <= 1; $('dqNext').disabled = dqPage >= pages;
+  $('dqTbl').innerHTML = '<thead><tr><th>Row</th><th class="l">Employee</th><th class="l">ID</th><th class="l">Department</th><th class="l">Period</th><th class="l">Issue</th></tr></thead><tbody>' +
+    (sl.length ? sl.map(i => '<tr data-e="' + esc(i.eid) + '"><td>' + (i.row || '—') + '</td><td class="l"><b>' + esc(i.name) + '</b></td><td class="l">' + esc(i.eid) + '</td><td class="l">' + esc(i.dept) + '</td><td class="l">' + esc(i.period) + '</td><td class="l"><span class="b a">' + esc(i.type) + '</span></td></tr>').join('') : '<tr><td colspan="6" style="text-align:center;padding:30px;color:#8296b2">No issues found.</td></tr>') + '</tbody>';
+}
+function dqCharts() {
+  const t = new Map(); dqCompute().forEach(i => t.set(i.type, (t.get(i.type) || 0) + 1));
+  const ty = Array.from(t, ([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
+  draw('chDq', 'BarChart', [['Issue', 'Rows', { role: 'style' }, { role: 'annotation' }]].concat(ty.map(x => [x.k, x.n, 'color:' + (dqType && dqType !== x.k ? '#334155' : '#fbbf24'), f0(x.n)])),
+    { chartArea: { left: 250, right: 40, top: 10, bottom: 30 } }, i => { dqType = dqType === ty[i].k ? '' : ty[i].k; dqPage = 1; render(); });
+  const d = new Map(); dqList().forEach(i => d.set(i.dept, (d.get(i.dept) || 0) + 1));
+  const dp = Array.from(d, ([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n).slice(0, 12);
+  draw('chDqDept', 'BarChart', [['Department', 'Issues', { role: 'style' }]].concat(dp.map(x => [x.k, x.n, 'color:#a78bfa'])), { chartArea: { left: 150, right: 30, top: 10, bottom: 30 } }, null);
+}
+function dqCsv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [['Row', 'Employee', 'ID', 'Department', 'Period', 'Issue'].map(q).join(',')].concat(dqList().map(i => [i.row, i.name, i.eid, i.dept, i.period, i.type].map(q).join(','))).join('\r\n')], { type: 'text/csv' }));
+  a.download = 'Data_Quality_Issues.csv'; a.click();
+}
+
+$('filters').addEventListener('change', e => { const k = e.target.dataset.k; if (k) { F[k] = e.target.value; page = 1; render(); } });
+let tm; $('filters').addEventListener('input', e => { if (e.target.id !== 'fQ') return; clearTimeout(tm); tm = setTimeout(() => { F.q = e.target.value.trim(); page = 1; render(); }, 250); });
+$('metricSeg').onclick = e => { const b = e.target.closest('button'); if (b) { metric = b.dataset.v; render(); } };
+$('dimSeg').onclick = e => { const b = e.target.closest('button'); if (b) { dim = b.dataset.v; render(); } };
+$('topSeg').onclick = e => { const b = e.target.closest('button'); if (b) { topMode = b.dataset.v; render(); } };
+$('chips').onclick = e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  if (c.dataset.k === '*') Object.keys(F).forEach(k => F[k] = ''); else F[c.dataset.k] = '';
+  if (!F.q && $('fQ')) $('fQ').value = '';
+  page = 1; render();
+};
+$('flags').onclick = e => {
+  const c = e.target.closest('[data-card]'); if (!c) return;
+  const a = c.dataset.card;
+  if (a === 'promo') toggle('promo', 'Yes'); else if (a === 'attr') toggle('attr', 'Yes'); else toggle('flag', a);
+};
+$('syncBg').onclick = () => load(false);
+$('refresh').onclick = () => load(true);
+$('csv').onclick = exportCsv;
+$('prev').onclick = () => { page--; table(); }; $('next').onclick = () => { page++; table(); };
+$('tbl').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (th) { const k = th.dataset.k; if (sortK === k) sortD *= -1; else { sortK = k; sortD = th.classList.contains('l') ? 1 : -1; } table(); return; }
+  const tr = e.target.closest('tr[data-e]'); if (tr) openEmp(tr.dataset.e);
+});
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); } };
+$('dimSeg2').onclick = $('dimSeg').onclick;
+$('cFrom').onchange = e => { cFrom = e.target.value; render(); };
+$('cTo').onchange = e => { cTo = e.target.value; render(); };
+$('cMovSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cMov = b.dataset.v; document.querySelectorAll('#cMovSeg button').forEach(x => x.classList.toggle('on', x === b)); if (ok) charts(); };
+$('cCards').onclick = e => { const c = e.target.closest('[data-s]'); if (c) { cSeg = cSeg === c.dataset.s ? '' : c.dataset.s; render(); } };
+$('cTbl').onclick = e => { const tr = e.target.closest('tr[data-m]'); if (tr) { metric = tr.dataset.m; render(); } };
+$('mvTbl').onclick = e => { const tr = e.target.closest('tr[data-e]'); if (tr) openEmp(tr.dataset.e); };
+$('gsTbl').onclick = e => {
+  const th = e.target.closest('th');
+  if (th) { const k = th.dataset.k; if (gsK === k) gsD *= -1; else { gsK = k; gsD = k === 'k' ? 1 : -1; } groupTable(); return; }
+  const tr = e.target.closest('tr[data-g]'); if (tr) toggle($('gsTbl').dataset.key, tr.dataset.g);
+};
+$('dqTbl').onclick = e => { const tr = e.target.closest('tr[data-e]'); if (tr) openEmp(tr.dataset.e); };
+$('dqPrev').onclick = () => { dqPage--; dqTable(); }; $('dqNext').onclick = () => { dqPage++; dqTable(); };
+$('dqCsv').onclick = dqCsv;
+$('drX').onclick = $('drC').onclick = $('bd').onclick = closeDr;
+$('drF').onclick = () => { const e = drawerKey; closeDr(); F.emp = e; page = 1; render(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerKey) closeDr(); });
+window.addEventListener('resize', () => { if (ok && D) charts(); });
+load(false);
+</script>
+</body>
+</html>
